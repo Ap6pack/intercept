@@ -179,7 +179,7 @@ HEATMAP_DEFAULT_BUCKET_SECONDS = 10
 HEATMAP_MAX_DEVICES = 50
 
 # =============================================================================
-# COMMON MANUFACTURER IDS (OUI -> Name mapping for common vendors)
+# COMMON MANUFACTURER IDS (Bluetooth SIG company ID -> name)
 # =============================================================================
 
 MANUFACTURER_NAMES = {
@@ -188,17 +188,24 @@ MANUFACTURER_NAMES = {
     0x000F: 'Broadcom',
     0x0075: 'Samsung Electronics',
     0x00E0: 'Google',
-    0x0157: 'Xiaomi',
-    0x0310: 'Bose Corporation',
+    0x0157: 'Huami (Amazfit)',
+    0x038F: 'Xiaomi',
+    0x009E: 'Bose Corporation',
     0x0059: 'Nordic Semiconductor',
-    0x0046: 'Sony Corporation',
+    0x012D: 'Sony Corporation',
+    0x0046: 'MediaTek',
     0x0002: 'Intel Corporation',
     0x0087: 'Garmin International',
-    0x00D2: 'Fitbit',
-    0x0154: 'Huawei Technologies',
-    0x038F: 'Tile, Inc.',
-    0x0301: 'Jabra',
-    0x01DA: 'Anker Innovations',
+    0x00D2: 'Renesas (Dialog Semiconductor)',
+    0x027D: 'Huawei Technologies',
+    0x0154: 'Pebble Technology',
+    0x067C: 'Tile, Inc.',
+    0x08C3: 'Chipolo',
+    0x034D: 'Axon (TASER International)',
+    0x04EC: 'Motorola Solutions',
+    0x09C8: 'XUNTONG',
+    0x01DA: 'Logitech',
+    0x0CC2: 'Anker Innovations',
 }
 
 # =============================================================================

@@ -95,6 +95,17 @@ def parse_airodump_csv(filepath: str) -> tuple[list[WiFiObservation], list[dict]
     return networks, clients
 
 
+def _parse_last_seen(parts: list[str], index: int | None) -> datetime:
+    """When a device was last heard. The file keeps every device from the whole scan."""
+    now = datetime.now()
+    if index is None or index >= len(parts):
+        return now
+    try:
+        return min(datetime.strptime(parts[index], '%Y-%m-%d %H:%M:%S'), now)
+    except ValueError:
+        return now
+
+
 def _parse_ap_section(lines: list[str]) -> list[WiFiObservation]:
     """Parse the access points section of airodump CSV."""
     networks = []
@@ -222,7 +233,7 @@ def _parse_ap_section(lines: list[str]) -> list[WiFiObservation]:
             frequency_mhz = CHANNEL_FREQUENCIES.get(channel) if channel else None
 
             obs = WiFiObservation(
-                timestamp=datetime.now(),
+                timestamp=_parse_last_seen(parts, col_map.get('last_seen')),
                 bssid=bssid,
                 essid=essid,
                 channel=channel,
@@ -327,6 +338,7 @@ def _parse_client_section(lines: list[str]) -> list[dict]:
 
             clients.append({
                 'mac': mac,
+                'last_seen': _parse_last_seen(parts, col_map.get('last_seen')),
                 'rssi': rssi,
                 'packets': packets,
                 'bssid': bssid,

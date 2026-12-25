@@ -922,7 +922,7 @@ class UnifiedWiFiScanner:
 
     def _create_access_point(self, obs: WiFiObservation) -> WiFiAccessPoint:
         """Create new access point from observation."""
-        now = datetime.now()
+        now = obs.timestamp
         ap = WiFiAccessPoint(
             bssid=obs.bssid.upper(),
             essid=obs.essid,
@@ -957,7 +957,9 @@ class UnifiedWiFiScanner:
 
     def _update_access_point(self, ap: WiFiAccessPoint, obs: WiFiObservation):
         """Update existing access point with new observation."""
-        now = datetime.now()
+        now = obs.timestamp
+        if now <= ap.last_seen:
+            return  # A repeated scan file entry, not a new sighting
         ap.last_seen = now
         ap.seen_count += 1
 
@@ -1066,7 +1068,7 @@ class UnifiedWiFiScanner:
 
     def _create_client(self, data: dict) -> WiFiClient:
         """Create new client from data."""
-        now = datetime.now()
+        now = data.get('last_seen') or datetime.now()
         mac = data.get('mac', '').upper()
 
         client = WiFiClient(
@@ -1101,7 +1103,9 @@ class UnifiedWiFiScanner:
 
     def _update_client(self, client: WiFiClient, data: dict):
         """Update existing client with new data."""
-        now = datetime.now()
+        now = data.get('last_seen') or datetime.now()
+        if now <= client.last_seen:
+            return  # A repeated scan file entry, not a new sighting
         client.last_seen = now
         client.seen_count += 1
 

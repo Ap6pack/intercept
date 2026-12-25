@@ -62,41 +62,37 @@ APPLE_FINDMY_ADV_TYPE = 0x12  # Find My network advertisement
 APPLE_NEARBY_ADV_TYPE = 0x10  # Nearby action
 APPLE_AIRTAG_ADV_PATTERN = bytes([0x12, 0x19])  # AirTag specific
 APPLE_FINDMY_PREFIX_SHORT = bytes([0x12])  # Find My prefix (short)
-APPLE_FINDMY_PREFIX_ALT = bytes([0x07, 0x19])  # Alternative Find My pattern
 
-# Find My service UUID (Apple's offline finding service)
-APPLE_FINDMY_SERVICE_UUID = 'fd6f'  # 16-bit UUID
 APPLE_CONTINUITY_SERVICE_UUID = 'd0611e78-bbb4-4591-a5f8-487910ae4366'
 
-# Tile
-TILE_COMPANY_ID = 0x00ED  # Tile Inc
-TILE_ALT_COMPANY_ID = 0x038F  # Alternative Tile ID
-TILE_SERVICE_UUID = 'feed'  # Tile service UUID (16-bit)
-TILE_MAC_PREFIXES = ['C4:E7', 'DC:54', 'E4:B0', 'F8:8A', 'E6:43', '90:32', 'D0:72']
+# Codes below are checked against the Bluetooth SIG assigned numbers. MAC prefixes are
+# deliberately not used: trackers broadcast random addresses, and Tile, Chipolo and
+# PebbleBee have no registered address block. Samsung's cover all its products.
 
-# Samsung SmartTag
+# Tile
+TILE_COMPANY_ID = 0x067C
+TILE_SERVICE_UUIDS = ['feed', 'feec', 'fd84']
+
+# Samsung SmartTag. The company ID covers every Samsung product.
 SAMSUNG_COMPANY_ID = 0x0075
 SMARTTAG_SERVICE_UUID = 'fd5a'  # SmartThings Find service
-SMARTTAG_MAC_PREFIXES = ['58:4D', 'A0:75', 'B8:D7', '50:32']
 
 # Chipolo
-CHIPOLO_COMPANY_ID = 0x0A09
-CHIPOLO_SERVICE_UUID = 'feaa'  # Eddystone beacon (used by some Chipolo)
-CHIPOLO_ALT_SERVICE = 'feb1'
+CHIPOLO_COMPANY_ID = 0x08C3
+CHIPOLO_SERVICE_UUIDS = ['fe33', 'fe65']
 
-# PebbleBee
-PEBBLEBEE_SERVICE_UUID = 'feab'
-PEBBLEBEE_MAC_PREFIXES = ['D4:3D', 'E0:E5']
+# Eufy is an Anker brand. The company ID covers every Anker product.
+ANKER_COMPANY_ID = 0x0CC2
 
-# Other known trackers
-NUTFIND_COMPANY_ID = 0x0A09
-EUFY_COMPANY_ID = 0x0590
+# These makers sell far more than trackers, so their ID counts only beside other evidence.
+# Apple is handled separately, by its Find My advertisement type.
+BROAD_COMPANY_IDS = {SAMSUNG_COMPANY_ID, ANKER_COMPANY_ID}
 
 # Generic beacon patterns that may indicate a tracker
 BEACON_SERVICE_UUIDS = [
     'feaa',  # Eddystone
     'feab',  # Nokia beacon
-    'feb1',  # Dialog Semiconductor
+    'feb1',  # Electronics Tomorrow
     'febe',  # Bose
 ]
 
@@ -111,6 +107,7 @@ class TrackerSignature:
     company_ids: list[int] = field(default_factory=list)
     manufacturer_data_prefixes: list[bytes] = field(default_factory=list)
     service_uuids: list[str] = field(default_factory=list)
+    service_weight: float = 0.25  # Higher when only trackers use the service
     service_data_prefixes: dict[str, bytes] = field(default_factory=dict)
     mac_prefixes: list[str] = field(default_factory=list)
     name_patterns: list[str] = field(default_factory=list)
@@ -130,7 +127,6 @@ TRACKER_SIGNATURES: list[TrackerSignature] = [
             APPLE_AIRTAG_ADV_PATTERN,
             APPLE_FINDMY_PREFIX_SHORT,
         ],
-        service_uuids=[APPLE_FINDMY_SERVICE_UUID],
         name_patterns=['airtag'],
         min_manufacturer_data_len=22,  # AirTags have 22+ byte payloads
         confidence_boost=0.2,
@@ -144,9 +140,7 @@ TRACKER_SIGNATURES: list[TrackerSignature] = [
         company_id=APPLE_COMPANY_ID,
         manufacturer_data_prefixes=[
             APPLE_FINDMY_PREFIX_SHORT,
-            APPLE_FINDMY_PREFIX_ALT,
         ],
-        service_uuids=[APPLE_FINDMY_SERVICE_UUID],
         name_patterns=['findmy', 'find my', 'chipolo one spot', 'belkin'],
     ),
 
@@ -155,9 +149,9 @@ TRACKER_SIGNATURES: list[TrackerSignature] = [
         tracker_type=TrackerType.TILE,
         name='Tile Tracker',
         description='Tile Bluetooth tracker',
-        company_ids=[TILE_COMPANY_ID, TILE_ALT_COMPANY_ID],
-        service_uuids=[TILE_SERVICE_UUID],
-        mac_prefixes=TILE_MAC_PREFIXES,
+        company_id=TILE_COMPANY_ID,
+        service_uuids=TILE_SERVICE_UUIDS,
+        service_weight=0.5,
         name_patterns=['tile'],
     ),
 
@@ -168,7 +162,7 @@ TRACKER_SIGNATURES: list[TrackerSignature] = [
         description='Samsung SmartThings tracker',
         company_id=SAMSUNG_COMPANY_ID,
         service_uuids=[SMARTTAG_SERVICE_UUID],
-        mac_prefixes=SMARTTAG_MAC_PREFIXES,
+        service_weight=0.5,
         name_patterns=['smarttag', 'smart tag', 'galaxy tag'],
     ),
 
@@ -178,17 +172,16 @@ TRACKER_SIGNATURES: list[TrackerSignature] = [
         name='Chipolo',
         description='Chipolo Bluetooth tracker',
         company_id=CHIPOLO_COMPANY_ID,
-        service_uuids=[CHIPOLO_SERVICE_UUID, CHIPOLO_ALT_SERVICE],
+        service_uuids=CHIPOLO_SERVICE_UUIDS,
+        service_weight=0.5,
         name_patterns=['chipolo'],
     ),
 
-    # PebbleBee
+    # PebbleBee (no Bluetooth SIG code of its own)
     TrackerSignature(
         tracker_type=TrackerType.PEBBLEBEE,
         name='PebbleBee',
         description='PebbleBee Bluetooth tracker',
-        service_uuids=[PEBBLEBEE_SERVICE_UUID],
-        mac_prefixes=PEBBLEBEE_MAC_PREFIXES,
         name_patterns=['pebblebee', 'pebble bee', 'honey'],
     ),
 
@@ -197,8 +190,8 @@ TRACKER_SIGNATURES: list[TrackerSignature] = [
         tracker_type=TrackerType.EUFY,
         name='Eufy SmartTrack',
         description='Eufy/Anker smart tracker',
-        company_id=EUFY_COMPANY_ID,
-        name_patterns=['eufy', 'smarttrack'],
+        company_id=ANKER_COMPANY_ID,
+        name_patterns=['smarttrack', 'smart track'],  # 'eufy' alone also names cameras and vacuums
     ),
 ]
 
@@ -436,7 +429,8 @@ class TrackerSignatureEngine:
         result.service_uuids_found = service_uuids
 
         # Normalize service UUIDs to lowercase 16-bit format where possible
-        normalized_uuids = self._normalize_service_uuids(service_uuids)
+        # Trackers often send only service data, so its UUIDs count too
+        normalized_uuids = self._normalize_service_uuids([*service_uuids, *service_data])
 
         # Score each signature
         best_match = None
@@ -523,42 +517,42 @@ class TrackerSignatureEngine:
         if company_id_matches:
             if manufacturer_id == APPLE_COMPANY_ID:
                 # Apple devices need additional proof - just the company ID isn't enough
-                # Only give full score if we have the manufacturer data pattern or service UUID
+                # Only give full score if we have the manufacturer data pattern
                 has_findmy_pattern = False
                 if manufacturer_data and len(manufacturer_data) >= 1:
                     adv_type = manufacturer_data[0]
                     if adv_type == APPLE_FINDMY_ADV_TYPE:  # 0x12 = Find My
                         has_findmy_pattern = True
 
-                has_findmy_service = APPLE_FINDMY_SERVICE_UUID in normalized_uuids
-
-                if has_findmy_pattern or has_findmy_service:
+                if has_findmy_pattern:
                     score += 0.35
                     evidence.append(f'Manufacturer ID 0x{manufacturer_id:04X} matches {signature.name}')
                 # Don't add score for Apple manufacturer ID without Find My indicators
-            else:
-                # Non-Apple trackers - company ID is strong evidence
+            elif manufacturer_id not in BROAD_COMPANY_IDS:
+                # Makers of trackers only - company ID is strong evidence
                 score += 0.35
                 evidence.append(f'Manufacturer ID 0x{manufacturer_id:04X} matches {signature.name}')
 
         # Check manufacturer data prefix (high weight for specific patterns)
+        prefix_matches = False
         if manufacturer_data and signature.manufacturer_data_prefixes:
             for prefix in signature.manufacturer_data_prefixes:
                 if manufacturer_data.startswith(prefix):
+                    prefix_matches = True
                     score += 0.30
                     evidence.append(f'Manufacturer data pattern matches {signature.name}')
                     break
 
-        # Check manufacturer data length
-        if manufacturer_data and signature.min_manufacturer_data_len > 0:
+        # Check manufacturer data length (means nothing without the matching pattern)
+        if prefix_matches and signature.min_manufacturer_data_len > 0:
             if len(manufacturer_data) >= signature.min_manufacturer_data_len:
                 score += 0.10
                 evidence.append(f'Manufacturer data length ({len(manufacturer_data)} bytes) consistent with {signature.name}')
 
-        # Check service UUIDs (medium weight)
+        # Check service UUIDs
         for sig_uuid in signature.service_uuids:
             if sig_uuid.lower() in normalized_uuids:
-                score += 0.25
+                score += signature.service_weight
                 evidence.append(f'Service UUID {sig_uuid} matches {signature.name}')
                 break
 
@@ -580,8 +574,14 @@ class TrackerSignatureEngine:
                     evidence.append(f'Device name "{name}" contains pattern "{pattern}"')
                     break
 
-        # Apply confidence boost for specific signatures
-        score += signature.confidence_boost
+        # A broad maker's ID supports other evidence but never stands alone
+        if company_id_matches and manufacturer_id in BROAD_COMPANY_IDS and score > 0:
+            score += 0.35
+            evidence.append(f'Manufacturer ID 0x{manufacturer_id:04X} is consistent with {signature.name}')
+
+        # Apply confidence boost for specific signatures, only when something matched
+        if score > 0:
+            score += signature.confidence_boost
 
         return score, evidence
 
@@ -596,11 +596,6 @@ class TrackerSignatureEngine:
         """Check for generic tracker-like indicators."""
         score = 0.0
         evidence = []
-
-        # Apple Find My service UUID without specific AirTag pattern
-        if APPLE_FINDMY_SERVICE_UUID in normalized_uuids:
-            score += 0.4
-            evidence.append('Uses Apple Find My network service (fd6f)')
 
         # Apple manufacturer with Find My advertisement type
         if manufacturer_id == APPLE_COMPANY_ID and manufacturer_data and len(manufacturer_data) >= 2:

@@ -77,12 +77,8 @@ INDICATOR_SCORES = {
 
 # Known tracker device signatures
 TRACKER_SIGNATURES = {
-    # Apple AirTag - OUI prefixes
-    'airtag_oui': ['4C:E6:76', '7C:04:D0', 'DC:A4:CA', 'F0:B3:EC'],
-    # Tile trackers
-    'tile_oui': ['D0:03:DF', 'EC:2E:4E'],
-    # Samsung SmartTag
-    'smarttag_oui': ['8C:71:F8', 'CC:2D:83', 'F0:5C:D5'],
+    # AirTag, Tile and SmartTag are not listed: they broadcast random addresses,
+    # so an address prefix cannot identify them.
     # ESP32/ESP8266 Espressif chipsets
     'espressif_oui': ['24:0A:C4', '24:6F:28', '24:62:AB', '30:AE:A4',
                       '3C:61:05', '3C:71:BF', '40:F5:20', '48:3F:DA',
@@ -661,36 +657,6 @@ class CorrelationEngine:
                 )
                 profile.manufacturer = 'Espressif'
                 tracker_detected = True
-
-        # Fallback: Check for Apple AirTag by OUI
-        if not tracker_detected and mac_prefix in TRACKER_SIGNATURES.get('airtag_oui', []):
-            profile.add_indicator(
-                IndicatorType.AIRTAG_DETECTED,
-                'Apple AirTag detected - potential tracking device',
-                {'mac': mac, 'tracker_type': 'AirTag'}
-            )
-            profile.device_type = 'AirTag'
-            tracker_detected = True
-
-        # Check for Tile tracker
-        if mac_prefix in TRACKER_SIGNATURES.get('tile_oui', []):
-            profile.add_indicator(
-                IndicatorType.TILE_DETECTED,
-                'Tile tracker detected',
-                {'mac': mac, 'tracker_type': 'Tile'}
-            )
-            profile.device_type = 'Tile Tracker'
-            tracker_detected = True
-
-        # Check for Samsung SmartTag
-        if mac_prefix in TRACKER_SIGNATURES.get('smarttag_oui', []):
-            profile.add_indicator(
-                IndicatorType.SMARTTAG_DETECTED,
-                'Samsung SmartTag detected',
-                {'mac': mac, 'tracker_type': 'SmartTag'}
-            )
-            profile.device_type = 'Samsung SmartTag'
-            tracker_detected = True
 
         # Check for ESP32/ESP8266 devices
         if mac_prefix in TRACKER_SIGNATURES.get('espressif_oui', []):

@@ -1270,12 +1270,13 @@ def _classify_device_type(device: BTDeviceAggregate) -> str:
     if any(x in name_lower for x in ['tv', 'chromecast', 'roku', 'firestick']):
         return 'media'
 
-    # Tracker signals (metadata or Find My service)
+    # Tracker signals (metadata, or a service registered to a tracker maker)
     if getattr(device, 'is_tracker', False) or getattr(device, 'tracker_type', None):
         return 'tracker'
 
     normalized_uuids = {normalize_uuid(u) for u in service_uuids if u}
-    if 'fd6f' in normalized_uuids:
+    tracker_uuids = {'feed', 'feec', 'fd84', 'fd5a', 'fe33', 'fe65'}  # Tile, SmartTag, Chipolo
+    if normalized_uuids & tracker_uuids:
         return 'tracker'
 
     # Service UUIDs (GATT / classic)

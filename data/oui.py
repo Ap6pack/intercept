@@ -140,8 +140,8 @@ OUI_DATABASE = {
     # HP
     '00:0F:61': 'HP', '00:14:C2': 'HP', '10:1F:74': 'HP', '28:80:23': 'HP',
     '38:63:BB': 'HP', '5C:B9:01': 'HP', '80:CE:62': 'HP', 'A0:D3:C1': 'HP',
-    # Tile
-    'F8:E4:E3': 'Tile', 'C4:E7:BE': 'Tile', 'DC:54:D7': 'Tile', 'E4:B0:21': 'Tile',
+    # Formerly mislabelled as Tile
+    'F8:E4:E3': 'Intel', 'C4:E7:BE': 'SCSpro', 'DC:54:D7': 'Amazon', 'E4:B0:21': 'Samsung',
     # Raspberry Pi
     'B8:27:EB': 'Raspberry Pi', 'DC:A6:32': 'Raspberry Pi', 'E4:5F:01': 'Raspberry Pi',
     # Amazon

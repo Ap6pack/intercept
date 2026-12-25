@@ -7,6 +7,7 @@ the signature engine correctly identifies them with appropriate confidence.
 
 import pytest
 
+from data.tscm_frequencies import is_known_tracker
 from utils.bluetooth.tracker_signatures import (
     APPLE_COMPANY_ID,
     TrackerConfidence,
@@ -15,6 +16,8 @@ from utils.bluetooth.tracker_signatures import (
     detect_tracker,
     get_tracker_engine,
 )
+from utils.tscm.ble_scanner import BLEDevice, BLEScanner
+from utils.tscm.correlation import CorrelationEngine, IndicatorType
 
 # =============================================================================
 # SAMPLE PAYLOADS FROM REAL DEVICES
@@ -28,7 +31,7 @@ AIRTAG_SAMPLES = [
         'address_type': 'random',
         'manufacturer_id': APPLE_COMPANY_ID,
         'manufacturer_data': bytes.fromhex('121910deadbeef0123456789abcdef0123456789'),
-        'service_uuids': ['fd6f'],
+        'service_uuids': [],
         'expected_type': TrackerType.AIRTAG,
         'expected_confidence': TrackerConfidence.HIGH,
     },
@@ -52,7 +55,7 @@ FINDMY_ACCESSORY_SAMPLES = [
         'address_type': 'random',
         'manufacturer_id': APPLE_COMPANY_ID,
         'manufacturer_data': bytes.fromhex('12cafe0123456789'),
-        'service_uuids': ['fd6f'],
+        'service_uuids': [],
         'expected_type': TrackerType.AIRTAG,  # Using Find My, detected as AirTag-like
         'expected_confidence': TrackerConfidence.HIGH,
     },
@@ -62,17 +65,17 @@ FINDMY_ACCESSORY_SAMPLES = [
 TILE_SAMPLES = [
     {
         'name': 'Tile Mate - by company ID',
-        'address': 'C4:E7:00:11:22:33',
+        'address': 'D2:00:5E:00:53:02',
         'address_type': 'public',
-        'manufacturer_id': 0x00ED,  # Tile Inc
-        'manufacturer_data': bytes.fromhex('ed00aabbccdd'),
+        'manufacturer_id': 0x067C,  # Tile, Inc.
+        'manufacturer_data': bytes.fromhex('aabbccdd'),
         'service_uuids': ['feed'],
         'expected_type': TrackerType.TILE,
         'expected_confidence': TrackerConfidence.HIGH,
     },
     {
-        'name': 'Tile Pro - by MAC prefix',
-        'address': 'DC:54:AA:BB:CC:DD',
+        'name': 'Tile Pro - by service',
+        'address': 'D2:00:5E:00:53:01',
         'address_type': 'public',
         'manufacturer_id': None,
         'manufacturer_data': None,
@@ -97,7 +100,7 @@ TILE_SAMPLES = [
 SAMSUNG_SAMPLES = [
     {
         'name': 'Samsung SmartTag - by company ID and service',
-        'address': '58:4D:AA:BB:CC:DD',
+        'address': 'D2:00:5E:00:53:04',
         'address_type': 'random',
         'manufacturer_id': 0x0075,  # Samsung
         'manufacturer_data': bytes.fromhex('75001234567890'),
@@ -106,14 +109,14 @@ SAMSUNG_SAMPLES = [
         'expected_confidence': TrackerConfidence.HIGH,
     },
     {
-        'name': 'Samsung SmartTag - by MAC prefix only',
-        'address': 'A0:75:BB:CC:DD:EE',
-        'address_type': 'public',
+        'name': 'Samsung SmartTag - by service only',
+        'address': 'D2:00:5E:00:53:05',
+        'address_type': 'random',
         'manufacturer_id': None,
         'manufacturer_data': None,
-        'service_uuids': [],
+        'service_uuids': ['fd5a'],
         'expected_type': TrackerType.SAMSUNG_SMARTTAG,
-        'expected_confidence': TrackerConfidence.LOW,
+        'expected_confidence': TrackerConfidence.MEDIUM,
     },
 ]
 
@@ -141,7 +144,7 @@ NON_TRACKER_SAMPLES = [
         'name': 'Fitbit fitness tracker - not a location tracker',
         'address': 'FF:EE:DD:CC:BB:AA',
         'address_type': 'random',
-        'manufacturer_id': 0x00D2,  # Fitbit
+        'manufacturer_id': 0x00D2,  # Renesas (Dialog), used in many wearables
         'manufacturer_data': bytes.fromhex('d2001234'),
         'service_uuids': ['adab'],  # Fitbit service
         'expected_tracker': False,
@@ -150,7 +153,7 @@ NON_TRACKER_SAMPLES = [
         'name': 'Bluetooth speaker',
         'address': '11:22:33:44:55:66',
         'address_type': 'public',
-        'manufacturer_id': 0x0310,  # Bose
+        'manufacturer_id': 0x009E,  # Bose
         'manufacturer_data': None,
         'service_uuids': ['111e'],  # Handsfree
         'name': 'Bose Speaker',
@@ -249,6 +252,87 @@ class TestTrackerDetection:
             f"{sample['name']} should NOT be detected as tracker (got: {result.tracker_type})"
 
 
+def _detect(manufacturer_id=None, data='', uuids=(), service_data=None, name=None, address='D2:00:5E:00:53:10'):
+    return detect_tracker(
+        address=address, address_type='random', name=name, manufacturer_id=manufacturer_id,
+        manufacturer_data=bytes.fromhex(data) or None, service_uuids=list(uuids), service_data=service_data,
+    )
+
+
+class TestRegisteredCodes:
+    """Codes checked against the Bluetooth SIG assigned numbers."""
+
+    @pytest.mark.parametrize('kwargs', [
+        {'manufacturer_id': 0x00ED, 'data': '01'},                 # Jolly Logic, formerly "Tile"
+        {'manufacturer_id': 0x038F, 'data': '01'},                 # Xiaomi, formerly "Tile"
+        {'manufacturer_id': 0x01DA, 'data': '01'},                 # Logitech, formerly "Tile"
+        {'manufacturer_id': 0x0590, 'data': '01'},                 # Pur3, formerly "Eufy"
+        {'manufacturer_id': 0x0075, 'data': '420401'},             # Any Samsung product
+        {'manufacturer_id': 0x0CC2, 'data': '01'},                 # Any Anker product
+        {'manufacturer_id': 0x004C, 'data': '0719' + '01' * 25},   # AirPods pairing
+        {'manufacturer_id': 0x004C, 'data': '0215' + '00' * 21},   # iBeacon
+        {'manufacturer_id': 0x0059, 'data': '01' * 24},            # Long payload, nothing else
+        {'uuids': ['fd6f']},                                       # Exposure notification
+        {'uuids': ['feaa']},                                       # Eddystone beacon
+        {'uuids': ['feab']},                                       # Nokia
+        {'uuids': ['feed'], 'address': 'C4:E7:00:11:22:33', 'expected': True},
+        {'address': 'C4:E7:00:11:22:33'},                          # Address prefix only
+    ])
+    def test_ordinary_devices(self, kwargs):
+        expected = kwargs.pop('expected', False)
+        result = _detect(**kwargs)
+        assert result.is_tracker is expected, result.evidence
+
+    @pytest.mark.parametrize('expected,kwargs', [
+        (TrackerType.TILE, {'manufacturer_id': 0x067C, 'data': '01'}),
+        (TrackerType.TILE, {'uuids': ['0000feed-0000-1000-8000-00805f9b34fb']}),
+        (TrackerType.TILE, {'uuids': ['fd84']}),
+        (TrackerType.SAMSUNG_SMARTTAG, {'service_data': {'0000fd5a-0000-1000-8000-00805f9b34fb': b'\x01'}}),
+        (TrackerType.CHIPOLO, {'manufacturer_id': 0x08C3, 'data': '01'}),
+        (TrackerType.CHIPOLO, {'uuids': ['fe33']}),
+        (TrackerType.EUFY, {'manufacturer_id': 0x0CC2, 'data': '01', 'name': 'eufy SmartTrack Link'}),
+        (TrackerType.AIRTAG, {'manufacturer_id': 0x004C, 'data': '121910' + '01' * 24}),
+    ])
+    def test_trackers(self, expected, kwargs):
+        result = _detect(**kwargs)
+        assert result.is_tracker
+        assert result.tracker_type == expected
+
+
+class TestTscmTrackers:
+    """The TSCM scanner and legacy lookup use the same codes."""
+
+    @pytest.mark.parametrize('company_id,data,uuids,expected', [
+        (0x067C, '01', [], 'Tile'),
+        (None, '', ['0000feed-0000-1000-8000-00805f9b34fb'], 'Tile'),
+        (None, '', ['fd5a'], 'SmartTag'),
+        (0x004C, '121910' + '01' * 24, [], 'AirTag'),
+        (0x01DA, '01', [], None),
+        (0x0075, '420401', [], None),
+        (0x004C, '0719' + '01' * 25, [], None),
+    ])
+    def test_scanner(self, company_id, data, uuids, expected):
+        scanner, device = BLEScanner(), BLEDevice(mac='D2:00:5E:00:53:11')
+        if company_id is not None:
+            scanner._identify_tracker(device, company_id, bytes.fromhex(data))
+        scanner._check_services(device, uuids)
+        assert device.tracker_type == expected
+        assert device.is_tracker is (expected is not None)
+
+    @pytest.mark.parametrize('company_id,expected', [
+        (0x067C, 'Tile Tracker'), (0x08C3, 'Chipolo'),
+        (0x00ED, None), (0x0A09, None), (0x0075, None), (0x004C, None),
+    ])
+    def test_legacy_lookup(self, company_id, expected):
+        found = is_known_tracker(None, company_id.to_bytes(2, 'little') + b'\x01')
+        assert (found or {}).get('name') == expected
+
+    @pytest.mark.parametrize('mac', ['D0:03:DF:00:53:01', 'EC:2E:4E:00:53:01', 'F0:5C:D5:00:53:01', 'DC:A4:CA:00:53:01'])
+    def test_address_prefix_is_not_a_tracker(self, mac):
+        profile = CorrelationEngine().analyze_bluetooth_device({'mac': mac, 'name': 'Phone', 'rssi': -60})
+        assert IndicatorType.KNOWN_TRACKER not in {i.type for i in profile.indicators}
+
+
 class TestFingerprinting:
     """Test device fingerprinting for MAC randomization tracking."""
 
@@ -261,7 +345,7 @@ class TestFingerprinting:
         fp1 = engine.generate_device_fingerprint(
             manufacturer_id=APPLE_COMPANY_ID,
             manufacturer_data=bytes.fromhex('1219deadbeef'),
-            service_uuids=['fd6f'],
+            service_uuids=[],
             service_data={},
             tx_power=-10,
             name='TestDevice',
@@ -270,7 +354,7 @@ class TestFingerprinting:
         fp2 = engine.generate_device_fingerprint(
             manufacturer_id=APPLE_COMPANY_ID,
             manufacturer_data=bytes.fromhex('1219deadbeef'),
-            service_uuids=['fd6f'],
+            service_uuids=[],
             service_data={},
             tx_power=-10,
             name='TestDevice',
@@ -285,7 +369,7 @@ class TestFingerprinting:
         fp1 = engine.generate_device_fingerprint(
             manufacturer_id=APPLE_COMPANY_ID,
             manufacturer_data=bytes.fromhex('1219abcdef'),
-            service_uuids=['fd6f'],
+            service_uuids=[],
             service_data={},
             tx_power=None,
             name=None,
@@ -295,7 +379,7 @@ class TestFingerprinting:
         fp2 = engine.generate_device_fingerprint(
             manufacturer_id=APPLE_COMPANY_ID,
             manufacturer_data=bytes.fromhex('1219abcdef'),
-            service_uuids=['fd6f'],
+            service_uuids=[],
             service_data={},
             tx_power=None,
             name=None,
@@ -309,8 +393,8 @@ class TestFingerprinting:
         fp_rich = engine.generate_device_fingerprint(
             manufacturer_id=APPLE_COMPANY_ID,
             manufacturer_data=bytes.fromhex('1219aabbccdd'),
-            service_uuids=['fd6f', '180f'],
-            service_data={'fd6f': bytes.fromhex('01')},
+            service_uuids=['180f'],
+            service_data={'180f': bytes.fromhex('01')},
             tx_power=-5,
             name='AirTag',
         )
@@ -387,10 +471,10 @@ class TestConvenienceFunction:
     def test_detect_tracker_function(self):
         """Test the detect_tracker() convenience function."""
         result = detect_tracker(
-            address='C4:E7:11:22:33:44',
+            address='D2:00:5E:00:53:03',
             address_type='public',
             name='Tile Mate',
-            manufacturer_id=0x00ED,
+            manufacturer_id=0x067C,
             service_uuids=['feed'],
         )
 

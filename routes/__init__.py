@@ -40,6 +40,7 @@ def register_blueprints(app):
     from .sstv import sstv_bp
     from .sstv_general import sstv_general_bp
     from .subghz import subghz_bp
+    from .surveillance import surveillance_bp
     from .system import system_bp
     from .tscm import init_tscm_state, tscm_bp
     from .updater import updater_bp
@@ -57,6 +58,7 @@ def register_blueprints(app):
     app.register_blueprint(wifi_v2_bp)  # New unified WiFi API
     app.register_blueprint(bluetooth_bp)
     app.register_blueprint(bluetooth_v2_bp)  # New unified Bluetooth API
+    app.register_blueprint(surveillance_bp)  # Plate readers, body cameras and related equipment
     app.register_blueprint(adsb_bp)
     app.register_blueprint(ais_bp)
     app.register_blueprint(dsc_bp)  # VHF DSC maritime distress

@@ -7,6 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from utils.surveillance import identify_wifi
+
 from .constants import (
     AUTH_UNKNOWN,
     BAND_UNKNOWN,
@@ -232,11 +234,18 @@ class WiFiAccessPoint:
             # Baseline
             'in_baseline': self.in_baseline,
             'baseline_id': self.baseline_id,
+            'surveillance': self.surveillance,
         }
+
+    @property
+    def surveillance(self) -> dict | None:
+        """Surveillance or public-safety equipment this network resembles."""
+        return identify_wifi(self.bssid, self.revealed_essid or self.essid)
 
     def to_summary_dict(self) -> dict:
         """Compact dictionary for list views."""
         return {
+            'surveillance': self.surveillance,
             'bssid': self.bssid,
             'essid': self.essid,
             'display_name': self.display_name,
@@ -328,6 +337,12 @@ class WiFiClient:
             for ts, rssi in samples
         ]
 
+    @property
+    def surveillance(self) -> dict | None:
+        """Surveillance or public-safety equipment this client resembles."""
+        searching = not self.is_associated and not self.probed_ssids
+        return identify_wifi(self.mac, searching=searching)
+
     def to_dict(self) -> dict:
         """Convert to dictionary for JSON serialization."""
         return {
@@ -367,6 +382,7 @@ class WiFiClient:
 
             # Heuristics
             'heuristic_flags': self.heuristic_flags,
+            'surveillance': self.surveillance,
         }
 
 
