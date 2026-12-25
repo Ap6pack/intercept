@@ -32,7 +32,7 @@ COMPANY_IDS = {
     0x0075: 'Samsung',
     0x00E0: 'Google',
     0x0006: 'Microsoft',
-    0x01DA: 'Tile',
+    0x067C: 'Tile',
 }
 
 # Known tracker signatures
@@ -42,18 +42,19 @@ TRACKER_SIGNATURES = {
         'company_id': 0x004C,
         'data_patterns': [
             b'\x12\x19',  # AirTag/Find My advertisement prefix
-            b'\x07\x19',  # Offline Finding
         ],
         'name_patterns': ['airtag', 'findmy', 'find my'],
     },
     # Tile tracker
     'tile': {
-        'company_id': 0x01DA,
+        'company_id': 0x067C,
+        'service_uuids': ['feed', 'feec', 'fd84'],
         'name_patterns': ['tile'],
     },
     # Samsung SmartTag
     'smarttag': {
-        'company_id': 0x0075,
+        # Samsung's company ID covers every Samsung product, so the service decides
+        'service_uuids': ['fd5a'],
         'name_patterns': ['smarttag', 'smart tag', 'galaxy smart'],
     },
     # ESP32/ESP8266
@@ -193,6 +194,8 @@ class BLEScanner:
                             # Check for known trackers
                             self._identify_tracker(ble_device, company_id, data)
 
+                    self._check_services(ble_device, [*(adv_data.service_uuids or []), *(adv_data.service_data or {})])
+
                     # Also check name patterns
                     self._check_name_patterns(ble_device)
 
@@ -261,32 +264,35 @@ class BLEScanner:
                     device.is_tracker = True
                     device.tracker_type = 'AirTag'
                     logger.info(f"AirTag detected: {device.mac}")
-                elif data[0] == 0x07:  # Offline Finding
-                    device.is_airtag = True
-                    device.is_tracker = True
-                    device.tracker_type = 'AirTag (Offline)'
-                    logger.info(f"AirTag (offline mode) detected: {device.mac}")
 
         # Tile tracker
-        elif company_id == 0x01DA:  # Tile
+        elif company_id == 0x067C:  # Tile
             device.is_tile = True
             device.is_tracker = True
             device.tracker_type = 'Tile'
             logger.info(f"Tile tracker detected: {device.mac}")
-
-        # Samsung SmartTag
-        elif company_id == 0x0075:  # Samsung
-            # Check if it's specifically a SmartTag
-            device.is_smarttag = True
-            device.is_tracker = True
-            device.tracker_type = 'SmartTag'
-            logger.info(f"Samsung SmartTag detected: {device.mac}")
 
         # Espressif (ESP32/ESP8266)
         elif company_id == 0x02E5:  # Espressif
             device.is_espressif = True
             device.tracker_type = 'ESP32/ESP8266'
             logger.info(f"ESP32/ESP8266 device detected: {device.mac}")
+
+    def _check_services(self, device: BLEDevice, uuids: list[str]):
+        """Identify trackers by the Bluetooth services registered to them."""
+        base = '-0000-1000-8000-00805f9b34fb'
+        short = {u.lower()[4:8] if u.lower().endswith(base) else u.lower() for u in uuids}
+
+        if short & set(TRACKER_SIGNATURES['tile']['service_uuids']):
+            device.is_tile = True
+            device.is_tracker = True
+            device.tracker_type = 'Tile'
+            logger.info(f"Tile tracker detected: {device.mac}")
+        elif short & set(TRACKER_SIGNATURES['smarttag']['service_uuids']):
+            device.is_smarttag = True
+            device.is_tracker = True
+            device.tracker_type = 'SmartTag'
+            logger.info(f"Samsung SmartTag detected: {device.mac}")
 
     def _check_name_patterns(self, device: BLEDevice):
         """Check device name for tracker patterns."""

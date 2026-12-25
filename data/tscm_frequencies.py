@@ -184,29 +184,28 @@ SWEEP_PRESETS = {
 BLE_TRACKER_SIGNATURES = {
     'apple_airtag': {
         'name': 'Apple AirTag',
-        'company_id': 0x004C,
+        'company_id': None,  # Apple's ID covers every Apple product
         'patterns': ['findmy', 'airtag'],
         'risk': 'high',
         'description': 'Apple Find My network tracker',
     },
     'tile': {
         'name': 'Tile Tracker',
-        'company_id': 0x00ED,
+        'company_id': 0x067C,
         'patterns': ['tile'],
-        'oui_prefixes': ['C4:E7', 'DC:54', 'E6:43'],
         'risk': 'high',
         'description': 'Tile Bluetooth tracker',
     },
     'samsung_smarttag': {
         'name': 'Samsung SmartTag',
-        'company_id': 0x0075,
+        'company_id': None,  # Samsung's ID covers every Samsung product
         'patterns': ['smarttag', 'smartthings'],
         'risk': 'high',
         'description': 'Samsung SmartThings tracker',
     },
     'chipolo': {
         'name': 'Chipolo',
-        'company_id': 0x0A09,
+        'company_id': 0x08C3,
         'patterns': ['chipolo'],
         'risk': 'high',
         'description': 'Chipolo Bluetooth tracker',

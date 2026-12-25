@@ -2,6 +2,16 @@
 
 All notable changes to iNTERCEPT will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **Bluetooth trackers misidentified** — Tile, Chipolo and Eufy were matched on company IDs that belong to other makers (or to nobody), so ordinary Xiaomi, Logitech and other devices were flagged while real Tile, SmartTag and Chipolo signals were missed. Codes now follow the Bluetooth SIG assigned numbers. Exposure notifications, AirPods, iBeacons and other Samsung products are no longer reported as trackers.
+- **Tracker matching by address prefix removed** — The listed prefixes belong to makers such as Samsung, Hitachi-LG, Oppo and Buffalo, and trackers broadcast random addresses.
+- **AirTag score bonus applied to every device** — A long advertisement alone was enough to be labelled an AirTag. The bonus now requires a real match.
+- **Wrong maker names** — Corrected Bluetooth company IDs shown as Xiaomi, Bose, Sony, Fitbit, Huawei, Tile, Jabra and Anker, and four Wi-Fi address blocks shown as Tile.
+
+---
+
 ## [2.26.11] - 2026-03-14
 
 ### Fixed
