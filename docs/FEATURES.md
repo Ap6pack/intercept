@@ -246,6 +246,19 @@ Digital Selective Calling (DSC) monitoring on the international maritime distres
 - **Proximity radar** visualization
 - **Device type breakdown** chart
 
+## Surveillance Equipment Detection
+
+Matches from the Wi-Fi and Bluetooth scanners appear above both screens and at `GET /api/surveillance/detections`.
+
+- **Plate readers** - Flock Safety cameras and batteries, Genetec, Tattile, Neology
+- **Body and in-car cameras** - Axon, Digital Ally, WatchGuard Video
+- **Public-safety radios** - Motorola Solutions, also used by security guards and shops
+- **Gunshot detectors** - ShotSpotter, Flock Raven
+- **Possible police vehicle** - police equipment and a vehicle router heard at the same time
+- **Dongles** - any Bluetooth adapter works. For Wi-Fi, use an adapter that supports monitor mode and run a Deep Scan. A Quick Scan lists only networks, and most of this equipment is a client device.
+
+Each match shows its evidence and confidence. Matches are signatures, not proof. Silent equipment is missed, encrypted police radio is not decoded, and matches are not stored or mapped.
+
 ## BT Locate (SAR Bluetooth Device Location)
 
 Search and rescue Bluetooth device location with GPS-tagged signal trail mapping.

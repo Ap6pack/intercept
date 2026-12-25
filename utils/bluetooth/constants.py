@@ -201,6 +201,9 @@ MANUFACTURER_NAMES = {
     0x0154: 'Pebble Technology',
     0x067C: 'Tile, Inc.',
     0x08C3: 'Chipolo',
+    0x034D: 'Axon (TASER International)',
+    0x04EC: 'Motorola Solutions',
+    0x09C8: 'XUNTONG',
     0x01DA: 'Logitech',
     0x0CC2: 'Anker Innovations',
 }

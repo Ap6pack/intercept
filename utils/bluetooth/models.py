@@ -11,6 +11,8 @@ from datetime import datetime
 # Use string type hints to avoid circular imports
 from typing import TYPE_CHECKING
 
+from utils.surveillance import identify_bluetooth
+
 from .constants import (
     ADDRESS_TYPE_PUBLIC,
     MANUFACTURER_NAMES,
@@ -291,6 +293,8 @@ class BTDeviceAggregate:
                 'evidence': self.tracker_evidence,
             },
 
+            'surveillance': self.surveillance,
+
             # Suspicious presence analysis
             'risk_analysis': {
                 'risk_score': round(self.risk_score, 2),
@@ -312,9 +316,22 @@ class BTDeviceAggregate:
             'service_data': {k: v.hex() for k, v in self.service_data.items()},
         }
 
+    @property
+    def surveillance(self) -> dict | None:
+        """Surveillance or public-safety equipment this device resembles."""
+        return identify_bluetooth(
+            address=self.address,
+            address_type=self.address_type,
+            name=self.name,
+            manufacturer_id=self.manufacturer_id,
+            manufacturer_data=self.manufacturer_bytes,
+            service_uuids=[*self.service_uuids, *self.service_data],
+        )
+
     def to_summary_dict(self) -> dict:
         """Compact dictionary for list views."""
         return {
+            'surveillance': self.surveillance,
             'device_id': self.device_id,
             'device_key': self.device_key,
             'address': self.address,

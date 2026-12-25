@@ -7525,3 +7525,54 @@ body[data-mode="tscm"] {
         margin-right: 8px;
     }
 }
+
+/* Surveillance equipment panel */
+.surveillance-panel {
+    margin: 0 15px 10px;
+    padding: 12px;
+    background: var(--bg-secondary);
+    border: 1px solid #f97316;
+    font-size: 12px;
+    flex: 0 0 auto;
+}
+
+.surveillance-panel[hidden],
+.surveillance-panel.inactive {
+    display: none;
+}
+
+.surveillance-title {
+    font-weight: 600;
+    color: #f97316;
+}
+
+.surveillance-vehicle {
+    margin-top: 6px;
+    color: var(--text-primary);
+}
+
+.surveillance-rows {
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.surveillance-row {
+    display: grid;
+    grid-template-columns: 64px 1fr auto;
+    gap: 2px 10px;
+    padding: 6px 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.surveillance-confidence { font-weight: 600; color: #eab308; }
+.surveillance-row.high .surveillance-confidence { color: #ef4444; }
+.surveillance-row.medium .surveillance-confidence { color: #f97316; }
+.surveillance-name { color: var(--text-primary); font-weight: 600; }
+.surveillance-meta,
+.surveillance-note { color: var(--text-secondary); }
+.surveillance-evidence { grid-column: 2 / -1; color: var(--text-secondary); }
+
+@media (max-width: 700px) {
+    .surveillance-row { grid-template-columns: 64px 1fr; }
+    .surveillance-meta { grid-column: 2; }
+}
