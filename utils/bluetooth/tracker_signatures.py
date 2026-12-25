@@ -66,8 +66,8 @@ APPLE_FINDMY_PREFIX_SHORT = bytes([0x12])  # Find My prefix (short)
 APPLE_CONTINUITY_SERVICE_UUID = 'd0611e78-bbb4-4591-a5f8-487910ae4366'
 
 # Codes below are checked against the Bluetooth SIG assigned numbers. MAC prefixes are
-# deliberately not used: trackers broadcast random addresses, and none of these makers
-# has a registered address block.
+# deliberately not used: trackers broadcast random addresses, and Tile, Chipolo and
+# PebbleBee have no registered address block. Samsung's cover all its products.
 
 # Tile
 TILE_COMPANY_ID = 0x067C
